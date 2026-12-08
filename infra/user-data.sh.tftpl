@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# Exit on errors, reject unset variables, and fail pipelines if any command
+# fails. Print commands to the cloud-init log for easier troubleshooting.
+set -euxo pipefail
+
+# Configure the hostname. Terraform replaces ${hostname} before cloud-init
+# runs this script.
+hostnamectl set-hostname "${hostname}"
+
+# Add the hostname to the local hosts file. Use ">>" to append without
+# removing existing entries.
+echo "127.0.1.1 ${hostname}" >> /etc/hosts
+
+# Prevent cloud-init from changing the hostname after a reboot.
+echo "preserve_hostname: true" > /etc/cloud/cloud.cfg.d/99-preserve-hostname.cfg
+
+# Refresh package information and install tools required by cluster setup
+# and health checks.
+apt-get update -y
+apt-get install -y curl jq
+
+# Create a marker only after every earlier command succeeds.
+echo "bootstrap complete for ${hostname}" > /var/log/bootstrap-done
